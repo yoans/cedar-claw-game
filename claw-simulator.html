@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D Triple Motor Claw Simulator</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top, rgba(74, 144, 226, 0.16), transparent 30%),
+    linear-gradient(160deg, #08111f 0%, #0f2038 55%, #09131f 100%);
+  color: #eaf3ff;
+}
+.app-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 18px;
+  padding: 18px;
+}
+.stage-card,
+.panel {
+  border: 1px solid rgba(148, 193, 255, 0.18);
+  border-radius: 20px;
+  background: rgba(8, 16, 30, 0.82);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+.stage-card {
+  position: relative;
+  overflow: hidden;
+  min-height: calc(100vh - 36px);
+}
+#sim-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.title-block,
+.hint-block,
+.status-block {
+  position: absolute;
+  background: rgba(5, 10, 20, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 14px 16px;
+}
+.title-block {
+  top: 18px;
+  left: 18px;
+  max-width: 360px;
+}
+.title-block h1 {
+  font-size: 1.45rem;
+  margin-bottom: 6px;
+  color: #ffe08a;
+}
+.title-block p {
+  color: #bad4ff;
+  font-size: 0.94rem;
+  line-height: 1.45;
+}
+.view-switch {
+  display: inline-flex;
+  gap: 8px;
+  margin-top: 12px;
+  pointer-events: auto;
+}
+.view-switch a {
+  text-decoration: none;
+  color: #d7e7ff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 999px;
+  padding: 8px 12px;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+.view-switch a.active {
+  color: #0c1626;
+  background: #ffe08a;
+  border-color: rgba(255, 224, 138, 0.8);
+}
+.hint-block {
+  left: 18px;
+  bottom: 18px;
+  font-size: 0.9rem;
+  color: #c5d9f7;
+  line-height: 1.55;
+}
+.hint-block strong {
+  color: #ffe08a;
+}
+.status-block {
+  top: 18px;
+  right: 18px;
+  text-align: right;
+  min-width: 210px;
+}
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+.status-pill.stable {
+  background: rgba(51, 204, 122, 0.18);
+  color: #7ef0aa;
+  border: 1px solid rgba(51, 204, 122, 0.35);
+}
+.status-pill.strained {
+  background: rgba(255, 166, 76, 0.16);
+  color: #ffc680;
+  border: 1px solid rgba(255, 166, 76, 0.34);
+}
+.status-pill.invalid {
+  background: rgba(255, 92, 92, 0.15);
+  color: #ff9c9c;
+  border: 1px solid rgba(255, 92, 92, 0.34);
+}
+.status-block p {
+  color: #cfe0ff;
+  font-size: 0.88rem;
+}
+.panel {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.panel h2 {
+  color: #ffe08a;
+  font-size: 1.25rem;
+}
+.panel-intro {
+  color: #c3d8fb;
+  line-height: 1.5;
+  font-size: 0.95rem;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.metric {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 14px;
+  padding: 12px;
+}
+.metric .label {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #89a6d6;
+  margin-bottom: 6px;
+}
+.metric .value {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.motor-card,
+.game-card,
+.game-card h3,
+.preset-card,
+.legend-card {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 16px;
+  padding: 14px;
+.game-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.game-message {
+  min-height: 42px;
+  color: #c9dcfb;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  margin-top: 12px;
+}
+.button-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.button-row .wide {
+  grid-column: 1 / -1;
+}
+.bin-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.bin-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #dce9ff;
+  font-size: 0.85rem;
+}
+.bin-chip .swatch {
+  flex: 0 0 12px;
+}
+.motor-card h3,
+.preset-card h3,
+.legend-card h3 {
+  margin-bottom: 10px;
+  font-size: 0.98rem;
+  color: #eef5ff;
+}
+.move-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.move-grid .spacer {
+  visibility: hidden;
+}
+.shortcut-note {
+  margin-top: 10px;
+  color: #9eb9e6;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+.motor-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.motor-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+}
+.swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+.motor-length {
+  font-size: 0.94rem;
+  color: #d6e7ff;
+}
+.motor-controls {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 10px;
+  align-items: center;
+}
+.motor-controls input[type="range"] {
+  width: 100%;
+  accent-color: #7fb0ff;
+}
+button {
+  border: none;
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: linear-gradient(180deg, #2c4d7f 0%, #1b3150 100%);
+  color: #f3f8ff;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease, background 0.15s ease;
+}
+button:hover { filter: brightness(1.08); transform: translateY(-1px); }
+button:active { transform: translateY(1px); }
+.preset-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.legend-card ul {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  color: #c8daf7;
+  font-size: 0.92rem;
+}
+.legend-card li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.legend-line {
+  width: 24px;
+  height: 0;
+  border-top: 3px solid currentColor;
+}
+.footer-note {
+  color: #8fa9d2;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+@media (max-width: 1080px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+  .stage-card {
+    min-height: 68vh;
+  }
+}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <section class="stage-card">
+    <canvas id="sim-canvas"></canvas>
+    <div class="hud">
+      <div class="title-block">
+        <h1>3D Triple-Motor Claw Simulation</h1>
+        <p>Three ceiling motors reel three cables. The claw position is triangulated from the current cable lengths in full 3D.</p>
+        <div class="view-switch">
+          <a href="claw-simulator-2d.html">2D prototype</a>
+          <a href="claw-simulator.html" class="active">3D simulator</a>
+        </div>
+      </div>
+      <div class="status-block">
+        <div id="status-pill" class="status-pill stable">● Geometry stable</div>
+        <p id="status-text">Equal cable lengths keep the claw centered. Min length lifts to the ceiling. Max length drops to the floor.</p>
+      </div>
+      <div class="hint-block">
+        Drag for full 360 orbit • Mouse wheel to zoom<br>
+        <strong>W/S</strong> front / back • <strong>A/D</strong> left / right<br>
+        <strong>R/F</strong> up / down • <strong>G</strong> grab • <strong>T</strong> reset view
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <div>
+      <h2>3 Motors · 3 Cables</h2>
+      <p class="panel-intro">Each motor controls one cable length. The simulator solves the claw location by trilaterating from the three ceiling anchor points.</p>
+    </div>
+
+    <div class="metrics">
+      <div class="metric">
+        <div class="label">X position</div>
+        <div class="value" id="metric-x">0.0</div>
+      </div>
+      <div class="metric">
+        <div class="label">Y position</div>
+        <div class="value" id="metric-y">0.0</div>
+      </div>
+      <div class="metric">
+        <div class="label">Height</div>
+        <div class="value" id="metric-z">0.0</div>
+      </div>
+      <div class="metric">
+        <div class="label">Depth used</div>
+        <div class="value" id="metric-depth">0%</div>
+      </div>
+    </div>
+
+    <div class="game-card">
+      <h3>3D arcade mode</h3>
+      <div class="game-grid">
+        <div class="metric">
+          <div class="label">Sorted</div>
+          <div class="value" id="metric-score">0</div>
+        </div>
+        <div class="metric">
+          <div class="label">Remaining</div>
+          <div class="value" id="metric-remaining">0</div>
+        </div>
+        <div class="metric">
+          <div class="label">Holding</div>
+          <div class="value" id="metric-held">None</div>
+        </div>
+        <div class="metric">
+          <div class="label">Nearest toy</div>
+          <div class="value" id="metric-target">Scan</div>
+        </div>
+      </div>
+      <div class="button-row">
+        <button id="grab-btn" class="wide">Grab / Drop</button>
+        <button id="reset-game-btn">Reset game</button>
+        <button id="reset-view-btn">Reset view</button>
+      </div>
+      <div class="move-grid">
+        <div class="spacer">·</div>
+        <button data-move="front">Front</button>
+        <button data-move="up">Up</button>
+        <button data-move="left">Left</button>
+        <button data-move="back">Back</button>
+        <button data-move="right">Right</button>
+        <div class="spacer">·</div>
+        <button data-move="down">Down</button>
+        <div class="spacer">·</div>
+      </div>
+      <div class="shortcut-note">Keyboard: `W/S` front/back, `A/D` left/right, `R/F` up/down. Arrow keys and `Page Up / Page Down` also work.</div>
+      <div class="bin-row" id="bin-row"></div>
+      <p id="game-message" class="game-message">Move the claw over a toy, lower it near the floor, grab it, then drop it into the matching front bin.</p>
+    </div>
+
+    <div id="motor-list"></div>
+
+    <div class="preset-card">
+      <h3>Quick presets</h3>
+      <div class="preset-grid">
+        <button data-preset="ceiling">All min</button>
+        <button data-preset="mid">Center hover</button>
+        <button data-preset="floor">All max</button>
+        <button data-preset="random">Random valid</button>
+      </div>
+    </div>
+
+    <div class="legend-card">
+      <h3>Legend</h3>
+      <ul>
+        <li><span class="legend-line" style="color:#ff6b6b"></span> Motor A / Cable A</li>
+        <li><span class="legend-line" style="color:#58a6ff"></span> Motor B / Cable B</li>
+        <li><span class="legend-line" style="color:#ffd166"></span> Motor C / Cable C</li>
+        <li><span class="swatch" style="background:#7ef0aa"></span> Triangulated claw center</li>
+      </ul>
+    </div>
+
+    <p class="footer-note">The three anchors form a ceiling triangle. Equalizing all lengths moves the claw vertically; offsetting one or two lengths shifts it sideways while the solver recomputes the 3D point.</p>
+  </aside>
+</div>
+
+<script>
+const canvas = document.getElementById('sim-canvas');
+const stageCard = document.querySelector('.stage-card');
+const ctx = canvas.getContext('2d');
+const motorList = document.getElementById('motor-list');
+const binRow = document.getElementById('bin-row');
+
+const metrics = {
+  x: document.getElementById('metric-x'),
+  y: document.getElementById('metric-y'),
+  z: document.getElementById('metric-z'),
+  depth: document.getElementById('metric-depth'),
+  score: document.getElementById('metric-score'),
+  remaining: document.getElementById('metric-remaining'),
+  held: document.getElementById('metric-held'),
+  target: document.getElementById('metric-target')
+};
+
+const statusPill = document.getElementById('status-pill');
+const statusText = document.getElementById('status-text');
+const gameMessageEl = document.getElementById('game-message');
+const grabButton = document.getElementById('grab-btn');
+const resetGameButton = document.getElementById('reset-game-btn');
+const resetViewButton = document.getElementById('reset-view-btn');
+
+const ROOM = {
+  width: 460,
+  depth: 420,
+  height: 330
+};
+
+const ANCHORS = [
+  { id: 'A', color: '#ff6b6b', x: -180, y: -104, z: 0 },
+  { id: 'B', color: '#58a6ff', x:  180, y: -104, z: 0 },
+  { id: 'C', color: '#ffd166', x:    0, y:  208, z: 0 }
+];
+
+const BIN_LAYOUT = [
+  { type: 'stuffies', label: 'Stuffies', color: '#ff6fa5', x: -162, y: ROOM.depth / 2 - 40, width: 84, depth: 56, height: 34 },
+  { type: 'blocks', label: 'Blocks', color: '#58a6ff', x:  -54, y: ROOM.depth / 2 - 40, width: 84, depth: 56, height: 34 },
+  { type: 'cars', label: 'Cars', color: '#7ee787', x:  54, y: ROOM.depth / 2 - 40, width: 84, depth: 56, height: 34 },
+  { type: 'other', label: 'Other', color: '#ffb86c', x: 162, y: ROOM.depth / 2 - 40, width: 84, depth: 56, height: 34 }
+];
+
+const TOY_DEFS = [
+  { emoji: '🧸', type: 'stuffies', name: 'Bear', color: '#ff8fb7' },
+  { emoji: '🐰', type: 'stuffies', name: 'Bunny', color: '#ff9ccc' },
+  { emoji: '🧱', type: 'blocks', name: 'Block', color: '#73b6ff' },
+  { emoji: '🔷', type: 'blocks', name: 'Diamond', color: '#5aa9ff' },
+  { emoji: '🚗', type: 'cars', name: 'Car', color: '#7ee787' },
+  { emoji: '🚕', type: 'cars', name: 'Taxi', color: '#9ced9d' },
+  { emoji: '⚽', type: 'other', name: 'Ball', color: '#ffc37a' },
+  { emoji: '🎸', type: 'other', name: 'Guitar', color: '#ffb86c' }
+];
+
+const CENTROID = {
+  x: (ANCHORS[0].x + ANCHORS[1].x + ANCHORS[2].x) / 3,
+  y: (ANCHORS[0].y + ANCHORS[1].y + ANCHORS[2].y) / 3,
+  z: 0
+};
+
+const FLOOR_CORNERS = [
+  { x: -ROOM.width / 2, y: -ROOM.depth / 2, z: ROOM.height },
+  { x:  ROOM.width / 2, y: -ROOM.depth / 2, z: ROOM.height },
+  { x: -ROOM.width / 2, y:  ROOM.depth / 2, z: ROOM.height },
+  { x:  ROOM.width / 2, y:  ROOM.depth / 2, z: ROOM.height }
+];
+
+const MIN_CABLE = distance3D(CENTROID, ANCHORS[0]);
+const MAX_CABLE = Math.max(...ANCHORS.flatMap(anchor => FLOOR_CORNERS.map(corner => distance3D(anchor, corner))));
+const MOTOR_STEP = 4;
+const MOVE_STEP_XY = 18;
+const MOVE_STEP_Z = 16;
+const DEFAULT_CAMERA = { yaw: -0.62, pitch: 0.76, zoom: 1 };
+const TOY_FLOOR_Z = ROOM.height - 12;
+const GRAB_RADIUS = 34;
+const FLOOR_GRAB_HEIGHT = ROOM.height - 72;
+const BIN_DROP_HEIGHT = ROOM.height - 88;
+
+const state = {
+  lengths: [midLength(), midLength(), midLength()],
+  position: { x: 0, y: 0, z: 0, error: 0, minClearance: 0 },
+  camera: {
+    yaw: DEFAULT_CAMERA.yaw,
+    pitch: DEFAULT_CAMERA.pitch,
+    focal: 960,
+    distance: 900,
+    zoom: DEFAULT_CAMERA.zoom
+  },
+  pointer: {
+    dragging: false,
+    lastX: 0,
+    lastY: 0
+  },
+  game: {
+    toys: [],
+    heldToyId: null,
+    score: 0,
+    message: 'Move the claw over a toy, lower it near the floor, grab it, then drop it into the matching front bin.',
+    targetToyId: null
+  }
+};
+
+const motorElements = [];
+
+function distance3D(a, b) {
+  return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value));
+}
+
+function wrapAngle(angle) {
+  const fullTurn = Math.PI * 2;
+  let wrapped = angle % fullTurn;
+  if (wrapped <= -Math.PI) wrapped += fullTurn;
+  if (wrapped > Math.PI) wrapped -= fullTurn;
+  return wrapped;
+}
+
+function midLength() {
+  return (MIN_CABLE + MAX_CABLE) / 2;
+}
+
+function formatUnits(value) {
+  return value.toFixed(1) + ' u';
+}
+
+function cableLengthsFromPosition(point) {
+  return ANCHORS.map(anchor => distance3D(anchor, point));
+}
+
+function clampPointToRoom(point) {
+  return {
+    x: clamp(point.x, -ROOM.width / 2, ROOM.width / 2),
+    y: clamp(point.y, -ROOM.depth / 2, ROOM.depth / 2),
+    z: clamp(point.z, 0, ROOM.height)
+  };
+}
+
+function moveClawTo(point) {
+  const nextPoint = clampPointToRoom(point);
+  const nextLengths = cableLengthsFromPosition(nextPoint);
+  if (nextLengths.some(length => length < MIN_CABLE || length > MAX_CABLE)) {
+    setMessage('That move would exceed a hoist limit. Try a different height or direction.');
+    return false;
+  }
+  state.lengths = nextLengths;
+  syncUi();
+  return true;
+}
+
+function moveClawBy(dx, dy, dz) {
+  return moveClawTo({
+    x: state.position.x + dx,
+    y: state.position.y + dy,
+    z: state.position.z + dz
+  });
+}
+
+function solvePositionFromLengths(lengths) {
+  const ref = ANCHORS[0];
+  const eq1 = buildLinearEquation(ref, ANCHORS[1], lengths[0], lengths[1]);
+  const eq2 = buildLinearEquation(ref, ANCHORS[2], lengths[0], lengths[2]);
+
+  const det = (eq1.a * eq2.b) - (eq1.b * eq2.a);
+  let x = 0;
+  let y = 0;
+  let z = 0;
+
+  if (Math.abs(det) > 0.0001) {
+    x = ((eq1.c * eq2.b) - (eq1.b * eq2.c)) / det;
+    y = ((eq1.a * eq2.c) - (eq1.c * eq2.a)) / det;
+  }
+
+  const zSquares = ANCHORS.map((anchor, index) => {
+    return (lengths[index] * lengths[index]) - ((x - anchor.x) * (x - anchor.x)) - ((y - anchor.y) * (y - anchor.y));
+  });
+
+  const avgZSquared = zSquares.reduce((sum, value) => sum + value, 0) / zSquares.length;
+  z = Math.sqrt(Math.max(0, avgZSquared));
+
+  const resolved = { x, y, z };
+  const computed = cableLengthsFromPosition(resolved);
+  const error = Math.sqrt(computed.reduce((sum, value, index) => {
+    const diff = value - lengths[index];
+    return sum + (diff * diff);
+  }, 0) / computed.length);
+
+  const minClearance = Math.min(...zSquares);
+
+  return {
+    x,
+    y,
+    z,
+    error,
+    minClearance,
+    computedLengths: computed
+  };
+}
+
+function buildLinearEquation(reference, other, refLength, otherLength) {
+  return {
+    a: 2 * (other.x - reference.x),
+    b: 2 * (other.y - reference.y),
+    c: (refLength * refLength) - (otherLength * otherLength) + (other.x * other.x) - (reference.x * reference.x) + (other.y * other.y) - (reference.y * reference.y)
+  };
+}
+
+function resizeCanvas() {
+  canvas.width = stageCard.clientWidth * window.devicePixelRatio;
+  canvas.height = stageCard.clientHeight * window.devicePixelRatio;
+  ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+}
+
+function resetView() {
+  state.camera.yaw = DEFAULT_CAMERA.yaw;
+  state.camera.pitch = DEFAULT_CAMERA.pitch;
+  state.camera.zoom = DEFAULT_CAMERA.zoom;
+}
+
+function setMessage(message) {
+  state.game.message = message;
+  gameMessageEl.textContent = message;
+}
+
+function getToyById(id) {
+  return state.game.toys.find(toy => toy.id === id) || null;
+}
+
+function buildBinLegend() {
+  binRow.innerHTML = '';
+  BIN_LAYOUT.forEach(bin => {
+    const chip = document.createElement('div');
+    chip.className = 'bin-chip';
+    chip.innerHTML = `<span class="swatch" style="background:${bin.color}"></span>${bin.label}`;
+    binRow.appendChild(chip);
+  });
+}
+
+function randomToyPoint() {
+  return {
+    x: (Math.random() - 0.5) * (ROOM.width - 110),
+    y: (Math.random() - 0.5) * (ROOM.depth - 180) - 18,
+    z: TOY_FLOOR_Z
+  };
+}
+
+function createMotorControls() {
+  motorList.innerHTML = '';
+  ANCHORS.forEach((anchor, index) => {
+    const wrap = document.createElement('section');
+    wrap.className = 'motor-card';
+    wrap.innerHTML = `
+      <div class="motor-head">
+        <div class="motor-name"><span class="swatch" style="background:${anchor.color}"></span>Motor ${anchor.id}</div>
+        <div class="motor-length"></div>
+      </div>
+      <div class="motor-controls">
+        <button type="button" data-motor-step="-${MOTOR_STEP}" data-index="${index}">−</button>
+        <input type="range" min="${MIN_CABLE}" max="${MAX_CABLE}" step="0.1" value="${state.lengths[index]}" data-index="${index}">
+        <button type="button" data-motor-step="${MOTOR_STEP}" data-index="${index}">+</button>
+      </div>
+    `;
+    motorList.appendChild(wrap);
+
+    const slider = wrap.querySelector('input');
+    const label = wrap.querySelector('.motor-length');
+    motorElements[index] = { slider, label };
+
+    slider.addEventListener('input', event => {
+      setCableLength(index, Number(event.target.value));
+    });
+
+    wrap.querySelectorAll('button').forEach(button => {
+      button.addEventListener('click', () => {
+        setCableLength(index, state.lengths[index] + Number(button.dataset.motorStep));
+      });
+    });
+  });
+}
+
+function setCableLength(index, nextLength) {
+  state.lengths[index] = clamp(nextLength, MIN_CABLE, MAX_CABLE);
+  syncUi();
+}
+
+function spawnToys() {
+  state.game.toys = TOY_DEFS.map((toy, index) => {
+    const point = randomToyPoint();
+    return {
+      id: index,
+      ...toy,
+      x: point.x,
+      y: point.y,
+      z: point.z,
+      sorted: false,
+      held: false
+    };
+  });
+  state.game.heldToyId = null;
+  state.game.score = 0;
+}
+
+function activeToyPoint(toy) {
+  if (!toy.held) return { x: toy.x, y: toy.y, z: toy.z };
+  return {
+    x: state.position.x,
+    y: state.position.y,
+    z: clamp(state.position.z + 24, 26, ROOM.height - 18)
+  };
+}
+
+function getNearestToy(limit) {
+  const candidates = state.game.toys.filter(toy => !toy.sorted && !toy.held);
+  if (!candidates.length) return null;
+
+  let nearest = null;
+  let bestDistance = typeof limit === 'number' ? limit : Infinity;
+
+  candidates.forEach(toy => {
+    const point = activeToyPoint(toy);
+    const horizontal = Math.hypot(state.position.x - point.x, state.position.y - point.y);
+    const vertical = Math.abs(state.position.z - point.z);
+    const weighted = horizontal + (vertical * 0.35);
+    if (weighted < bestDistance) {
+      bestDistance = weighted;
+      nearest = toy;
+    }
+  });
+
+  return nearest;
+}
+
+function getBinForType(type) {
+  return BIN_LAYOUT.find(bin => bin.type === type) || null;
+}
+
+function isInsideBin(point, bin) {
+  return Math.abs(point.x - bin.x) <= bin.width / 2 && Math.abs(point.y - bin.y) <= bin.depth / 2;
+}
+
+function clampDropPoint(point) {
+  return {
+    x: clamp(point.x, -ROOM.width / 2 + 16, ROOM.width / 2 - 16),
+    y: clamp(point.y, -ROOM.depth / 2 + 16, ROOM.depth / 2 - 96),
+    z: TOY_FLOOR_Z
+  };
+}
+
+function toggleGrab() {
+  if (state.position.error > 6) {
+    setMessage('Geometry is too clipped to grab reliably. Shorten or rebalance the cables first.');
+    return;
+  }
+
+  if (state.game.heldToyId !== null) {
+    dropHeldToy();
+    return;
+  }
+
+  if (state.position.z < FLOOR_GRAB_HEIGHT) {
+    setMessage('Lower the claw closer to the floor before grabbing a toy.');
+    return;
+  }
+
+  const candidate = getNearestToy(GRAB_RADIUS);
+  if (!candidate) {
+    setMessage('No toy is close enough. Move directly over a toy and try again.');
+    return;
+  }
+
+  candidate.held = true;
+  state.game.heldToyId = candidate.id;
+  setMessage(`Picked up ${candidate.emoji} ${candidate.name}. Carry it to the ${getBinForType(candidate.type).label} bin.`);
+  syncUi();
+}
+
+function dropHeldToy() {
+  const toy = getToyById(state.game.heldToyId);
+  if (!toy) return;
+
+  const targetBin = getBinForType(toy.type);
+  const dropPoint = { x: state.position.x, y: state.position.y, z: state.position.z };
+
+  if (state.position.z >= BIN_DROP_HEIGHT && isInsideBin(dropPoint, targetBin)) {
+    toy.held = false;
+    toy.sorted = true;
+    state.game.heldToyId = null;
+    state.game.score += 1;
+    const remaining = state.game.toys.filter(item => !item.sorted).length;
+    setMessage(remaining === 0
+      ? `All toys sorted. Nice run.`
+      : `Sorted ${toy.emoji} ${toy.name}. ${remaining} toys left.`);
+  } else {
+    const placed = clampDropPoint(dropPoint);
+    toy.held = false;
+    toy.x = placed.x;
+    toy.y = placed.y;
+    toy.z = placed.z;
+    state.game.heldToyId = null;
+    setMessage(`Dropped ${toy.emoji} ${toy.name} back on the floor. Match it with the ${targetBin.label} bin.`);
+  }
+
+  syncUi();
+}
+
+function resetGame() {
+  spawnToys();
+  state.lengths = [midLength(), midLength(), midLength()];
+  resetView();
+  setMessage('New 3D round started. Grab each toy and sort it into the matching front bin.');
+  syncUi();
+}
+
+function syncUi() {
+  state.position = solvePositionFromLengths(state.lengths);
+
+  motorElements.forEach((motor, index) => {
+    motor.slider.value = state.lengths[index];
+    motor.label.textContent = formatUnits(state.lengths[index]);
+  });
+
+  const targetToy = state.game.heldToyId === null ? getNearestToy() : null;
+  state.game.targetToyId = targetToy ? targetToy.id : null;
+
+  metrics.x.textContent = state.position.x.toFixed(1);
+  metrics.y.textContent = state.position.y.toFixed(1);
+  metrics.z.textContent = state.position.z.toFixed(1);
+  metrics.depth.textContent = Math.round((state.position.z / ROOM.height) * 100) + '%';
+  metrics.score.textContent = String(state.game.score);
+  metrics.remaining.textContent = String(state.game.toys.filter(toy => !toy.sorted).length);
+
+  const heldToy = getToyById(state.game.heldToyId);
+  metrics.held.textContent = heldToy ? `${heldToy.emoji} ${heldToy.name}` : 'None';
+  metrics.target.textContent = targetToy ? `${targetToy.emoji} ${targetToy.name}` : (heldToy ? 'Carry to bin' : 'Clear');
+
+  if (state.position.minClearance < -350 || state.position.error > 8) {
+    statusPill.className = 'status-pill invalid';
+    statusPill.textContent = '● Geometry clipped';
+    statusText.textContent = 'These cable lengths do not intersect cleanly. The claw is showing the nearest solvable point.';
+  } else if (state.position.minClearance < -40 || state.position.error > 2.5) {
+    statusPill.className = 'status-pill strained';
+    statusPill.textContent = '● Geometry strained';
+    statusText.textContent = 'The cable set is near the edge of the reachable workspace. Fine movement still works.';
+  } else {
+    statusPill.className = 'status-pill stable';
+    statusPill.textContent = '● Geometry stable';
+    statusText.textContent = 'Lower near the floor to grab a toy. Carry it forward and drop it into the matching colored bin.';
+  }
+
+  gameMessageEl.textContent = state.game.message;
+}
+
+function applyPreset(name) {
+  if (name === 'ceiling') {
+    state.lengths = [MIN_CABLE, MIN_CABLE, MIN_CABLE];
+    setMessage('All three motors at minimum length. The claw is pulled up to the ceiling.');
+  } else if (name === 'mid') {
+    state.lengths = [midLength(), midLength(), midLength()];
+    setMessage('Centered hover. Use the motor controls to line up over a toy.');
+  } else if (name === 'floor') {
+    state.lengths = [MAX_CABLE, MAX_CABLE, MAX_CABLE];
+    setMessage('All three motors at maximum length. The claw is dropped to the floor center.');
+  } else if (name === 'random') {
+    const point = {
+      x: (Math.random() - 0.5) * (ROOM.width * 0.62),
+      y: (Math.random() - 0.5) * (ROOM.depth * 0.62),
+      z: 20 + (Math.random() * (ROOM.height - 40))
+    };
+    state.lengths = cableLengthsFromPosition(point).map(length => clamp(length, MIN_CABLE, MAX_CABLE));
+    setMessage('Random reachable position loaded.');
+  }
+  syncUi();
+}
+
+function project(point) {
+  const centered = {
+    x: point.x,
+    y: point.y,
+    z: (ROOM.height * 0.5) - point.z
+  };
+
+  const cosYaw = Math.cos(state.camera.yaw);
+  const sinYaw = Math.sin(state.camera.yaw);
+  const cosPitch = Math.cos(state.camera.pitch);
+  const sinPitch = Math.sin(state.camera.pitch);
+
+  const x1 = (centered.x * cosYaw) - (centered.y * sinYaw);
+  const y1 = (centered.x * sinYaw) + (centered.y * cosYaw);
+
+  const y2 = (y1 * cosPitch) - (centered.z * sinPitch);
+  const z2 = (y1 * sinPitch) + (centered.z * cosPitch);
+
+  const perspective = (state.camera.focal / (state.camera.distance + z2)) * state.camera.zoom;
+
+  return {
+    x: (canvas.clientWidth * 0.5) + (x1 * perspective),
+    y: (canvas.clientHeight * 0.56) + (y2 * perspective),
+    depth: z2,
+    scale: perspective
+  };
+}
+
+function drawLine3D(start, end, color, width, dash) {
+  const a = project(start);
+  const b = project(end);
+  ctx.save();
+  ctx.beginPath();
+  ctx.setLineDash(dash || []);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.moveTo(a.x, a.y);
+  ctx.lineTo(b.x, b.y);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function fillPolygon3D(points, fillStyle, strokeStyle) {
+  const projected = points.map(project);
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(projected[0].x, projected[0].y);
+  projected.slice(1).forEach(point => ctx.lineTo(point.x, point.y));
+  ctx.closePath();
+  ctx.fillStyle = fillStyle;
+  ctx.fill();
+  if (strokeStyle) {
+    ctx.strokeStyle = strokeStyle;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawRoom() {
+  const corners = {
+    tlf: { x: -ROOM.width / 2, y: -ROOM.depth / 2, z: 0 },
+    trf: { x:  ROOM.width / 2, y: -ROOM.depth / 2, z: 0 },
+    tlb: { x: -ROOM.width / 2, y:  ROOM.depth / 2, z: 0 },
+    trb: { x:  ROOM.width / 2, y:  ROOM.depth / 2, z: 0 },
+    blf: { x: -ROOM.width / 2, y: -ROOM.depth / 2, z: ROOM.height },
+    brf: { x:  ROOM.width / 2, y: -ROOM.depth / 2, z: ROOM.height },
+    blb: { x: -ROOM.width / 2, y:  ROOM.depth / 2, z: ROOM.height },
+    brb: { x:  ROOM.width / 2, y:  ROOM.depth / 2, z: ROOM.height }
+  };
+
+  fillPolygon3D([corners.blf, corners.brf, corners.brb, corners.blb], 'rgba(88, 138, 214, 0.12)', 'rgba(175, 214, 255, 0.12)');
+
+  for (let x = -ROOM.width / 2; x <= ROOM.width / 2; x += ROOM.width / 5) {
+    drawLine3D({ x, y: -ROOM.depth / 2, z: ROOM.height }, { x, y: ROOM.depth / 2, z: ROOM.height }, 'rgba(140, 190, 255, 0.16)', 1, [4, 6]);
+  }
+  for (let y = -ROOM.depth / 2; y <= ROOM.depth / 2; y += ROOM.depth / 5) {
+    drawLine3D({ x: -ROOM.width / 2, y, z: ROOM.height }, { x: ROOM.width / 2, y, z: ROOM.height }, 'rgba(140, 190, 255, 0.16)', 1, [4, 6]);
+  }
+
+  [
+    [corners.tlf, corners.trf], [corners.trf, corners.trb], [corners.trb, corners.tlb], [corners.tlb, corners.tlf],
+    [corners.blf, corners.brf], [corners.brf, corners.brb], [corners.brb, corners.blb], [corners.blb, corners.blf],
+    [corners.tlf, corners.blf], [corners.trf, corners.brf], [corners.tlb, corners.blb], [corners.trb, corners.brb]
+  ].forEach(edge => {
+    drawLine3D(edge[0], edge[1], 'rgba(190, 220, 255, 0.24)', 1.2);
+  });
+}
+
+function drawCenterGuide() {
+  drawLine3D({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: ROOM.height }, 'rgba(255, 255, 255, 0.10)', 1.2, [3, 6]);
+}
+
+function drawBins() {
+  BIN_LAYOUT.forEach(bin => {
+    const x1 = bin.x - bin.width / 2;
+    const x2 = bin.x + bin.width / 2;
+    const y1 = bin.y - bin.depth / 2;
+    const y2 = bin.y + bin.depth / 2;
+    const z1 = ROOM.height;
+    const z2 = ROOM.height - bin.height;
+
+    const corners = {
+      fbl: { x: x1, y: y2, z: z1 },
+      fbr: { x: x2, y: y2, z: z1 },
+      bbl: { x: x1, y: y1, z: z1 },
+      bbr: { x: x2, y: y1, z: z1 },
+      ftl: { x: x1, y: y2, z: z2 },
+      ftr: { x: x2, y: y2, z: z2 },
+      btl: { x: x1, y: y1, z: z2 },
+      btr: { x: x2, y: y1, z: z2 }
+    };
+
+    fillPolygon3D([corners.bbl, corners.bbr, corners.fbr, corners.fbl], 'rgba(255,255,255,0.05)', 'rgba(255,255,255,0.1)');
+    fillPolygon3D([corners.fbl, corners.fbr, corners.ftr, corners.ftl], `${bin.color}33`, bin.color);
+    fillPolygon3D([corners.fbr, corners.bbr, corners.btr, corners.ftr], `${bin.color}22`, bin.color);
+
+    [
+      [corners.ftl, corners.ftr], [corners.ftr, corners.btr], [corners.btr, corners.btl], [corners.btl, corners.ftl],
+      [corners.fbl, corners.ftl], [corners.fbr, corners.ftr]
+    ].forEach(edge => drawLine3D(edge[0], edge[1], bin.color, 1.7));
+
+    const labelPoint = project({ x: bin.x, y: bin.y + 6, z: ROOM.height - bin.height - 8 });
+    ctx.save();
+    ctx.fillStyle = bin.color;
+    ctx.font = 'bold 12px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.fillText(bin.label, labelPoint.x, labelPoint.y);
+    ctx.restore();
+  });
+}
+
+function drawToys() {
+  state.game.toys
+    .filter(toy => !toy.sorted)
+    .map(toy => ({ toy, point: activeToyPoint(toy), screen: project(activeToyPoint(toy)) }))
+    .sort((a, b) => a.screen.depth - b.screen.depth)
+    .forEach(({ toy, point, screen }) => {
+      const radius = clamp(16 * screen.scale, 8, 18);
+      const target = state.game.targetToyId === toy.id && state.game.heldToyId === null;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(screen.x, screen.y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = toy.color;
+      ctx.globalAlpha = toy.held ? 0.92 : 0.85;
+      ctx.fill();
+      ctx.strokeStyle = target ? '#ffffff' : 'rgba(255,255,255,0.55)';
+      ctx.lineWidth = target ? 2.6 : 1.2;
+      ctx.stroke();
+
+      ctx.globalAlpha = 1;
+      ctx.font = `${Math.max(14, radius * 1.3)}px Segoe UI Emoji`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(toy.emoji, screen.x, screen.y + 1);
+
+      ctx.font = '11px Segoe UI';
+      ctx.fillStyle = '#eef6ff';
+      ctx.fillText(toy.name, screen.x, screen.y + radius + 12);
+      ctx.restore();
+
+      if (target) {
+        drawLine3D(state.position, point, 'rgba(255,255,255,0.28)', 1.2, [3, 5]);
+      }
+    });
+}
+
+function drawAnchor(anchor) {
+  const p = project(anchor);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, 10, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(10, 20, 36, 0.95)';
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = anchor.color;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+  ctx.fillStyle = anchor.color;
+  ctx.fill();
+  ctx.fillStyle = '#eef6ff';
+  ctx.font = '12px Segoe UI';
+  ctx.fillText('Motor ' + anchor.id, p.x + 12, p.y - 10);
+  ctx.restore();
+}
+
+function drawClaw() {
+  const claw = state.position;
+  const shadowCenter = project({ x: claw.x, y: claw.y, z: ROOM.height });
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(shadowCenter.x, shadowCenter.y, 30 * shadowCenter.scale, 16 * shadowCenter.scale, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+  ctx.fill();
+  ctx.restore();
+
+  ANCHORS.forEach((anchor, index) => {
+    drawLine3D(anchor, claw, anchor.color, 2.4, [7, 5]);
+    const mid = project({
+      x: (anchor.x + claw.x) / 2,
+      y: (anchor.y + claw.y) / 2,
+      z: (anchor.z + claw.z) / 2
+    });
+    ctx.save();
+    ctx.fillStyle = anchor.color;
+    ctx.font = 'bold 11px Segoe UI';
+    ctx.fillText(state.lengths[index].toFixed(0), mid.x + 6, mid.y - 4);
+    ctx.restore();
+  });
+
+  const frameRadius = 18;
+  const clawRing = [0, Math.PI * (2 / 3), Math.PI * (4 / 3)].map(angle => ({
+    x: claw.x + Math.cos(angle) * frameRadius,
+    y: claw.y + Math.sin(angle) * frameRadius,
+    z: claw.z
+  }));
+
+  for (let i = 0; i < clawRing.length; i++) {
+    drawLine3D(clawRing[i], clawRing[(i + 1) % clawRing.length], 'rgba(126, 240, 170, 0.7)', 2);
+  }
+
+  const center = project(claw);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(center.x, center.y, 12, 0, Math.PI * 2);
+  ctx.fillStyle = '#7ef0aa';
+  ctx.shadowColor = 'rgba(126, 240, 170, 0.65)';
+  ctx.shadowBlur = 20;
+  ctx.fill();
+  ctx.restore();
+
+  const prongs = [
+    { x: claw.x - 10, y: claw.y, z: claw.z + 22 },
+    { x: claw.x + 10, y: claw.y, z: claw.z + 22 },
+    { x: claw.x, y: claw.y + 10, z: claw.z + 26 }
+  ];
+  prongs.forEach(prong => drawLine3D(claw, prong, '#9de5bd', 2.2));
+}
+
+function render() {
+  ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+  const bg = ctx.createLinearGradient(0, 0, 0, canvas.clientHeight);
+  bg.addColorStop(0, 'rgba(19, 46, 86, 0.35)');
+  bg.addColorStop(1, 'rgba(4, 10, 18, 0.15)');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+
+  drawRoom();
+  drawBins();
+  drawCenterGuide();
+  drawToys();
+  ANCHORS.forEach(drawAnchor);
+  drawClaw();
+
+  requestAnimationFrame(render);
+}
+
+function bindCameraControls() {
+  canvas.addEventListener('pointerdown', event => {
+    state.pointer.dragging = true;
+    state.pointer.lastX = event.clientX;
+    state.pointer.lastY = event.clientY;
+    canvas.setPointerCapture(event.pointerId);
+  });
+
+  canvas.addEventListener('pointermove', event => {
+    if (!state.pointer.dragging) return;
+    const dx = event.clientX - state.pointer.lastX;
+    const dy = event.clientY - state.pointer.lastY;
+    state.pointer.lastX = event.clientX;
+    state.pointer.lastY = event.clientY;
+    state.camera.yaw = wrapAngle(state.camera.yaw + (dx * 0.01));
+    state.camera.pitch = wrapAngle(state.camera.pitch + (dy * 0.01));
+  });
+
+  const stopDrag = event => {
+    state.pointer.dragging = false;
+    if (event && canvas.hasPointerCapture(event.pointerId)) {
+      canvas.releasePointerCapture(event.pointerId);
+    }
+  };
+
+  canvas.addEventListener('pointerup', stopDrag);
+  canvas.addEventListener('pointercancel', stopDrag);
+  canvas.addEventListener('pointerleave', () => {
+    state.pointer.dragging = false;
+  });
+
+  canvas.addEventListener('wheel', event => {
+    event.preventDefault();
+    state.camera.zoom = clamp(state.camera.zoom + (event.deltaY * -0.001), 0.65, 1.8);
+  }, { passive: false });
+}
+
+function bindPresetButtons() {
+  document.querySelectorAll('[data-preset]').forEach(button => {
+    button.addEventListener('click', () => applyPreset(button.dataset.preset));
+  });
+}
+
+function bindKeyboard() {
+  const moveMap = {
+    arrowleft: { dx: -MOVE_STEP_XY, dy: 0, dz: 0 },
+    a: { dx: -MOVE_STEP_XY, dy: 0, dz: 0 },
+    arrowright: { dx: MOVE_STEP_XY, dy: 0, dz: 0 },
+    d: { dx: MOVE_STEP_XY, dy: 0, dz: 0 },
+    arrowup: { dx: 0, dy: -MOVE_STEP_XY, dz: 0 },
+    w: { dx: 0, dy: -MOVE_STEP_XY, dz: 0 },
+    arrowdown: { dx: 0, dy: MOVE_STEP_XY, dz: 0 },
+    s: { dx: 0, dy: MOVE_STEP_XY, dz: 0 },
+    pageup: { dx: 0, dy: 0, dz: -MOVE_STEP_Z },
+    r: { dx: 0, dy: 0, dz: -MOVE_STEP_Z },
+    pagedown: { dx: 0, dy: 0, dz: MOVE_STEP_Z },
+    f: { dx: 0, dy: 0, dz: MOVE_STEP_Z }
+  };
+
+  document.addEventListener('keydown', event => {
+    const key = event.key.toLowerCase();
+    if (moveMap[key]) {
+      event.preventDefault();
+      const action = moveMap[key];
+      moveClawBy(action.dx, action.dy, action.dz);
+      return;
+    }
+    if (key === 'g') {
+      event.preventDefault();
+      toggleGrab();
+    }
+    if (key === 't') {
+      event.preventDefault();
+      resetView();
+      setMessage('Camera reset to the default upright view.');
+      syncUi();
+    }
+    if (key === 'x') {
+      event.preventDefault();
+      resetGame();
+    }
+  });
+}
+
+function bindUiButtons() {
+  grabButton.addEventListener('click', toggleGrab);
+  resetGameButton.addEventListener('click', resetGame);
+  resetViewButton.addEventListener('click', () => {
+    resetView();
+    setMessage('Camera reset to the default upright view.');
+    syncUi();
+  });
+  document.querySelectorAll('[data-move]').forEach(button => {
+    button.addEventListener('click', () => {
+      const direction = button.dataset.move;
+      if (direction === 'left') moveClawBy(-MOVE_STEP_XY, 0, 0);
+      if (direction === 'right') moveClawBy(MOVE_STEP_XY, 0, 0);
+      if (direction === 'front') moveClawBy(0, -MOVE_STEP_XY, 0);
+      if (direction === 'back') moveClawBy(0, MOVE_STEP_XY, 0);
+      if (direction === 'up') moveClawBy(0, 0, -MOVE_STEP_Z);
+      if (direction === 'down') moveClawBy(0, 0, MOVE_STEP_Z);
+    });
+  });
+}
+
+createMotorControls();
+buildBinLegend();
+bindPresetButtons();
+bindCameraControls();
+bindKeyboard();
+bindUiButtons();
+resizeCanvas();
+spawnToys();
+syncUi();
+render();
+
+window.addEventListener('resize', resizeCanvas);
+</script>
+</body>
+</html>

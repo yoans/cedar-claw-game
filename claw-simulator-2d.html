@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Triple Cable Claw Toy Cleaner - Auto Vision POC</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+  color: #fff; overflow: hidden; height: 100vh;
+}
+#header {
+  text-align: center; padding: 8px;
+  background: rgba(0,0,0,0.3); font-size: 14px; letter-spacing: 1px;
+  display: flex; align-items: center; justify-content: center; gap: 20px;
+}
+#header h1 { font-size: 18px; color: #ffd700; }
+#header p { font-size: 11px; color: #aaa; }
+#mode-toggle { display: flex; gap: 4px; align-items: center; }
+#mode-toggle button {
+  padding: 5px 14px; border: 2px solid #555; border-radius: 6px;
+  font-size: 11px; font-weight: bold; cursor: pointer; color: #ccc; background: #2c3e50;
+  transition: all 0.2s;
+}
+#mode-toggle button.active { background: #27ae60; color: #fff; border-color: #2ecc71; }
+#mode-toggle button:hover { border-color: #ffd700; }
+
+#game-area {
+  position: relative; width: 100%; height: calc(100vh - 46px); overflow: hidden;
+}
+.rail-top {
+  position: absolute; top: 30px; left: 40px; right: 40px; height: 6px;
+  background: linear-gradient(90deg, #888, #ccc, #888); border-radius: 3px; z-index: 5;
+}
+.rail-side-left {
+  position: absolute; top: 30px; left: 40px; width: 6px; height: calc(100% - 30px);
+  background: linear-gradient(180deg, #888, #666); border-radius: 3px; z-index: 5;
+}
+.rail-side-right {
+  position: absolute; top: 30px; right: 40px; width: 6px; height: calc(100% - 30px);
+  background: linear-gradient(180deg, #888, #666); border-radius: 3px; z-index: 5;
+}
+#carriage {
+  position: absolute; top: 22px; width: 30px; height: 20px;
+  background: #e74c3c; border-radius: 4px; z-index: 10;
+}
+#claw-assembly { position: absolute; z-index: 10; }
+.claw-body {
+  width: 30px; height: 18px; background: #e74c3c;
+  border-radius: 4px 4px 0 0; margin: 0 auto; position: relative;
+}
+.claw-arm {
+  position: absolute; bottom: -20px; width: 8px; height: 24px;
+  background: #c0392b; border-radius: 0 0 4px 4px;
+  transition: transform 0.2s; transform-origin: top center;
+}
+.claw-arm.left { left: 2px; }
+.claw-arm.right { right: 2px; }
+.claw-arm.left.open { transform: rotate(-35deg); }
+.claw-arm.right.open { transform: rotate(35deg); }
+.claw-arm.left.closed { transform: rotate(10deg); }
+.claw-arm.right.closed { transform: rotate(-10deg); }
+.claw-tip {
+  position: absolute; bottom: -2px; width: 12px; height: 6px;
+  background: #f39c12; border-radius: 0 0 6px 6px; left: -2px;
+}
+.toy {
+  position: absolute; z-index: 4; cursor: default;
+  text-align: center; font-size: 28px;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+}
+.toy .label {
+  font-size: 9px; color: #fff; background: rgba(0,0,0,0.5);
+  padding: 1px 4px; border-radius: 3px; white-space: nowrap;
+  display: block; margin-top: -2px;
+}
+.toy.grabbed { z-index: 11; }
+.toy .scan-box {
+  display: none;
+  position: absolute; top: -6px; left: -6px; right: -6px; bottom: -6px;
+  border: 2px solid #0f0; border-radius: 4px;
+  animation: scanPulse 0.6s infinite;
+}
+.toy.scanned .scan-box { display: block; }
+@keyframes scanPulse {
+  0%, 100% { border-color: rgba(0,255,0,0.9); box-shadow: 0 0 8px rgba(0,255,0,0.4); }
+  50% { border-color: rgba(0,255,0,0.3); box-shadow: 0 0 2px rgba(0,255,0,0.1); }
+}
+.bin {
+  position: absolute; bottom: 0; width: 120px; height: 80px;
+  border: 3px solid; border-bottom: none; border-radius: 8px 8px 0 0; z-index: 3;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  padding-bottom: 8px; font-size: 11px; font-weight: bold; letter-spacing: 0.5px;
+  background: rgba(0,0,0,0.2);
+}
+.bin .count { font-size: 20px; margin-bottom: 2px; }
+.bin.stuffies { border-color: #e91e63; color: #e91e63; left: 60px; }
+.bin.blocks  { border-color: #2196f3; color: #2196f3; left: 200px; }
+.bin.cars    { border-color: #4caf50; color: #4caf50; left: 340px; }
+.bin.other   { border-color: #ff9800; color: #ff9800; left: 480px; }
+#floor {
+  position: absolute; bottom: 0; left: 0; right: 0; height: 6px;
+  background: linear-gradient(90deg, #5d4037, #795548, #5d4037); z-index: 2;
+}
+#controls {
+  position: absolute; bottom: 10px; right: 20px; z-index: 20;
+  background: rgba(0,0,0,0.7); border: 2px solid #ffd700;
+  border-radius: 12px; padding: 12px; text-align: center; width: 200px;
+}
+#controls h3 { color: #ffd700; font-size: 13px; margin-bottom: 8px; }
+.ctrl-row { display: flex; justify-content: center; gap: 4px; margin: 3px 0; }
+.ctrl-btn {
+  width: 50px; height: 36px; border: 2px solid #555; background: #2c3e50; color: #fff;
+  border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; user-select: none;
+}
+.ctrl-btn:hover { background: #34495e; border-color: #ffd700; }
+.ctrl-btn:active { background: #e74c3c; }
+.ctrl-btn.grab-btn { background: #27ae60; width: 108px; }
+.ctrl-btn.grab-btn:hover { background: #2ecc71; }
+#score-panel {
+  position: absolute; top: 50px; right: 20px; z-index: 20;
+  background: rgba(0,0,0,0.6); border: 1px solid #ffd700;
+  border-radius: 8px; padding: 10px 16px; text-align: center;
+}
+#score-panel .score-val { font-size: 28px; color: #ffd700; font-weight: bold; }
+#score-panel .score-label { font-size: 11px; color: #aaa; }
+#instructions {
+  position: absolute; top: 50px; left: 20px; z-index: 20;
+  background: rgba(0,0,0,0.6); border: 1px solid #555;
+  border-radius: 8px; padding: 10px 14px; max-width: 190px;
+}
+#instructions h4 { color: #ffd700; font-size: 12px; margin-bottom: 6px; }
+#instructions p { font-size: 11px; color: #ccc; margin: 3px 0; }
+kbd {
+  background: #444; border: 1px solid #666; border-radius: 3px;
+  padding: 1px 5px; font-size: 10px; color: #ffd700;
+}
+#vision-hud {
+  position: absolute; top: 160px; left: 20px; z-index: 20;
+  background: rgba(0,20,0,0.75); border: 1px solid #0f0;
+  border-radius: 8px; padding: 10px 14px; max-width: 210px;
+  font-family: 'Courier New', monospace; font-size: 11px; display: none;
+}
+#vision-hud.active { display: block; }
+#vision-hud h4 { color: #0f0; font-size: 12px; margin-bottom: 6px; }
+.log-line { color: #0f0; margin: 2px 0; font-size: 10px; opacity: 0.9; }
+.log-line.action { color: #ffd700; }
+.log-line.detect { color: #54a0ff; }
+.log-line.classify { color: #ff6b6b; }
+#vision-scan-line {
+  height: 2px; background: #0f0; margin: 6px 0;
+  animation: scanBar 1.5s infinite; border-radius: 1px;
+}
+@keyframes scanBar {
+  0% { width: 0; opacity: 1; } 50% { width: 100%; opacity: 1; } 100% { width: 0; opacity: 0.3; }
+}
+#win-msg {
+  display: none; position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(0,0,0,0.85); border: 3px solid #ffd700;
+  border-radius: 16px; padding: 30px 50px; text-align: center; z-index: 100;
+}
+#win-msg h2 { color: #ffd700; font-size: 28px; }
+#win-msg p { color: #ccc; font-size: 14px; margin: 10px 0; }
+#win-msg button {
+  background: #27ae60; color: #fff; border: none;
+  padding: 10px 24px; font-size: 14px; border-radius: 8px; cursor: pointer; margin-top: 8px;
+}
+#win-msg button:hover { background: #2ecc71; }
+#view-links {
+  position: absolute; top: 14px; right: 20px; z-index: 30;
+  display: flex; gap: 8px;
+}
+#view-links a {
+  color: #dbeaff; text-decoration: none; font-size: 12px; font-weight: 700;
+  padding: 8px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(0,0,0,0.35);
+}
+#view-links a.active {
+  background: rgba(39,174,96,0.25); border-color: rgba(46,204,113,0.5); color: #fff3b2;
+}
+</style>
+</head>
+<body>
+
+<div id="header">
+  <div>
+    <h1>🏗️ Triple Cable Claw Toy Cleaner</h1>
+    <p>1 Claw · 3 Cables · Pulley System · Machine Vision</p>
+  </div>
+  <div id="mode-toggle">
+    <button id="btn-manual" class="active" onclick="setMode('manual')">🎮 MANUAL</button>
+    <button id="btn-auto" onclick="setMode('auto')">🤖 AUTO</button>
+  </div>
+</div>
+
+<div id="game-area">
+  <div id="view-links">
+    <a href="claw-simulator-2d.html" class="active">2D prototype</a>
+    <a href="claw-simulator.html">3D simulator</a>
+  </div>
+  <div class="rail-top"></div>
+  <div class="rail-side-left"></div>
+  <div class="rail-side-right"></div>
+  <div id="carriage"></div>
+  <canvas id="cables-canvas"></canvas>
+
+  <div id="claw-assembly">
+    <div class="claw-body"></div>
+    <div class="claw-arm left open"><div class="claw-tip"></div></div>
+    <div class="claw-arm right open"><div class="claw-tip"></div></div>
+  </div>
+
+  <div class="bin stuffies"><div class="count" id="cnt-stuffies">0</div>STUFFIES</div>
+  <div class="bin blocks"><div class="count" id="cnt-blocks">0</div>BLOCKS</div>
+  <div class="bin cars"><div class="count" id="cnt-cars">0</div>CARS</div>
+  <div class="bin other"><div class="count" id="cnt-other">0</div>OTHER</div>
+  <div id="floor"></div>
+
+  <div id="score-panel">
+    <div class="score-label">TOYS SORTED</div>
+    <div class="score-val" id="score">0</div>
+    <div class="score-label" id="total-label">of 12</div>
+  </div>
+
+  <div id="instructions">
+    <h4>CONTROLS</h4>
+    <p><kbd>←</kbd> <kbd>→</kbd> Cable 1: Left / Right</p>
+    <p><kbd>↑</kbd> <kbd>↓</kbd> Cable 2: Up / Down</p>
+    <p><kbd>Space</kbd> Cable 3: Grab / Drop</p>
+    <p style="margin-top:6px; color:#f39c12;">Press 🤖 AUTO to watch<br>machine vision sort toys!</p>
+  </div>
+
+  <div id="vision-hud">
+    <h4>👁️ MACHINE VISION</h4>
+    <div id="vision-scan-line"></div>
+    <div id="vision-log"></div>
+  </div>
+
+  <div id="controls">
+    <h3>CABLE CONTROLS</h3>
+    <div class="ctrl-row"><div class="ctrl-btn" data-dir="up">▲ UP</div></div>
+    <div class="ctrl-row">
+      <div class="ctrl-btn" data-dir="left">◀ L</div>
+      <div class="ctrl-btn" data-dir="right">R ▶</div>
+    </div>
+    <div class="ctrl-row"><div class="ctrl-btn" data-dir="down">▼ DN</div></div>
+    <div class="ctrl-row"><div class="ctrl-btn grab-btn" data-dir="grab">⬡ GRAB / DROP</div></div>
+  </div>
+
+  <div id="win-msg">
+    <h2>🎉 Room Clean!</h2>
+    <p>All toys sorted! Great job!</p>
+    <p id="win-time"></p>
+    <button onclick="resetGame()">Play Again</button>
+  </div>
+</div>
+
+<script>
+const AREA_LEFT = 50;
+const CLAW_MIN_Y = 55;
+const AUTO_SPEED = 3.5;
+const MANUAL_SPEED = 4;
+const HOME_X = 400;
+const HOME_Y = 80;
+const CLEARANCE_Y = 120;
+
+let clawX = HOME_X, clawY = HOME_Y;
+let grabbed = null, isOpen = true;
+let score = 0, startTime = Date.now(), totalToys = 0;
+let mode = 'manual';
+const keys = {};
+
+let autoState = 'IDLE';
+let autoTarget = null;
+let autoBinTarget = null;
+let autoTimer = 0;
+
+const gameArea = document.getElementById('game-area');
+const clawEl = document.getElementById('claw-assembly');
+const carriageEl = document.getElementById('carriage');
+const canvas = document.getElementById('cables-canvas');
+const ctx = canvas.getContext('2d');
+const visionHud = document.getElementById('vision-hud');
+const visionLog = document.getElementById('vision-log');
+const controlsPanel = document.getElementById('controls');
+
+function getAreaRight() { return gameArea.offsetWidth - 50; }
+function getAreaBottom() { return gameArea.offsetHeight - 100; }
+
+function resizeCanvas() {
+  canvas.width = gameArea.offsetWidth;
+  canvas.height = gameArea.offsetHeight;
+  canvas.style.position = 'absolute';
+  canvas.style.top = '0';
+  canvas.style.left = '0';
+  canvas.style.zIndex = '8';
+  canvas.style.pointerEvents = 'none';
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+const toyDefs = [
+  { emoji: '🧸', type: 'stuffies', name: 'Bear' },
+  { emoji: '🐰', type: 'stuffies', name: 'Bunny' },
+  { emoji: '🦁', type: 'stuffies', name: 'Lion' },
+  { emoji: '🧱', type: 'blocks', name: 'Block' },
+  { emoji: '🔷', type: 'blocks', name: 'Diamond' },
+  { emoji: '🟩', type: 'blocks', name: 'Green' },
+  { emoji: '🚗', type: 'cars', name: 'Car' },
+  { emoji: '🚕', type: 'cars', name: 'Taxi' },
+  { emoji: '🚙', type: 'cars', name: 'SUV' },
+  { emoji: '⚽', type: 'other', name: 'Ball' },
+  { emoji: '🎸', type: 'other', name: 'Guitar' },
+  { emoji: '🪀', type: 'other', name: 'Yo-Yo' }
+];
+
+const bins = {
+  stuffies: { left: 60, right: 180, label: 'cnt-stuffies', count: 0 },
+  blocks: { left: 200, right: 320, label: 'cnt-blocks', count: 0 },
+  cars: { left: 340, right: 460, label: 'cnt-cars', count: 0 },
+  other: { left: 480, right: 600, label: 'cnt-other', count: 0 }
+};
+
+let toys = [];
+function spawnToys() {
+  toys.forEach(t => t.el.remove());
+  toys = [];
+  score = 0;
+  Object.keys(bins).forEach(k => {
+    bins[k].count = 0;
+    document.getElementById(bins[k].label).textContent = '0';
+  });
+  document.getElementById('score').textContent = '0';
+
+  toyDefs.forEach(def => {
+    const el = document.createElement('div');
+    el.className = 'toy';
+    const tx = 80 + Math.random() * Math.max(200, getAreaRight() - 160);
+    const ty = getAreaBottom() - 10 + Math.random() * 30;
+    el.style.left = tx + 'px';
+    el.style.top = ty + 'px';
+    el.innerHTML = '<div class="scan-box"></div>' + def.emoji + '<span class="label">' + def.name + '</span>';
+    gameArea.appendChild(el);
+    toys.push({ el: el, type: def.type, name: def.name, emoji: def.emoji, x: tx, y: ty, sorted: false });
+  });
+  totalToys = toys.length;
+  document.getElementById('total-label').textContent = 'of ' + totalToys;
+}
+spawnToys();
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('btn-manual').classList.toggle('active', m === 'manual');
+  document.getElementById('btn-auto').classList.toggle('active', m === 'auto');
+  visionHud.classList.toggle('active', m === 'auto');
+  controlsPanel.style.display = m === 'manual' ? 'block' : 'none';
+  if (m === 'auto') {
+    autoState = 'IDLE';
+    autoTarget = null;
+    autoTimer = 0;
+    visionLog.innerHTML = '';
+    vLog('System initialized', 'log-line');
+    vLog('Scanning floor...', 'log-line detect');
+  } else {
+    autoState = 'IDLE';
+    autoTarget = null;
+    toys.forEach(t => t.el.classList.remove('scanned'));
+  }
+}
+
+function vLog(msg, cls) {
+  const d = document.createElement('div');
+  d.className = cls || 'log-line';
+  d.textContent = '> ' + msg;
+  visionLog.prepend(d);
+  while (visionLog.children.length > 10) visionLog.removeChild(visionLog.lastChild);
+}
+
+document.addEventListener('keydown', function(e) {
+  keys[e.key] = true;
+  if ((e.key === ' ' || e.key === 'Spacebar') && mode === 'manual') {
+    e.preventDefault();
+    toggleGrab();
+  }
+});
+document.addEventListener('keyup', function(e) {
+  keys[e.key] = false;
+});
+
+let btnInterval = null;
+document.querySelectorAll('.ctrl-btn').forEach(function(btn) {
+  const dir = btn.dataset.dir;
+  const startFn = function() {
+    if (mode !== 'manual') return;
+    if (dir === 'grab') {
+      toggleGrab();
+      return;
+    }
+    btnInterval = setInterval(function() {
+      if (dir === 'left') keys.ArrowLeft = true;
+      if (dir === 'right') keys.ArrowRight = true;
+      if (dir === 'up') keys.ArrowUp = true;
+      if (dir === 'down') keys.ArrowDown = true;
+    }, 16);
+  };
+  const stopFn = function() {
+    clearInterval(btnInterval);
+    keys.ArrowLeft = keys.ArrowRight = keys.ArrowUp = keys.ArrowDown = false;
+  };
+  btn.addEventListener('mousedown', startFn);
+  btn.addEventListener('mouseup', stopFn);
+  btn.addEventListener('mouseleave', stopFn);
+  btn.addEventListener('touchstart', function(e) { e.preventDefault(); startFn(); });
+  btn.addEventListener('touchend', function(e) { e.preventDefault(); stopFn(); });
+});
+
+function openClaw() {
+  isOpen = true;
+  clawEl.querySelector('.left').className = 'claw-arm left open';
+  clawEl.querySelector('.right').className = 'claw-arm right open';
+}
+function closeClaw() {
+  isOpen = false;
+  clawEl.querySelector('.left').className = 'claw-arm left closed';
+  clawEl.querySelector('.right').className = 'claw-arm right closed';
+}
+
+function toggleGrab() {
+  if (isOpen) {
+    let nearest = null;
+    let nearDist = 40;
+    const tipY = clawY + 38;
+    const cx = clawX + 15;
+    toys.forEach(function(toy) {
+      if (toy.sorted) return;
+      const d = Math.hypot((toy.x + 14) - cx, (toy.y + 14) - tipY);
+      if (d < nearDist) {
+        nearDist = d;
+        nearest = toy;
+      }
+    });
+    if (nearest) {
+      grabbed = nearest;
+      grabbed.el.classList.add('grabbed');
+    }
+    closeClaw();
+  } else {
+    dropToy();
+    openClaw();
+  }
+}
+
+function dropToy() {
+  if (!grabbed) return;
+  grabbed.el.classList.remove('grabbed');
+  grabbed.el.classList.remove('scanned');
+  const cx = clawX + 15;
+  const bin = bins[grabbed.type];
+  if (cx >= bin.left && cx <= bin.right && clawY > 200) {
+    grabbed.sorted = true;
+    grabbed.el.style.display = 'none';
+    bin.count++;
+    document.getElementById(bin.label).textContent = bin.count;
+    score++;
+    document.getElementById('score').textContent = score;
+    if (score >= totalToys) winGame();
+  } else {
+    grabbed.x = clawX;
+    grabbed.y = getAreaBottom() - 10 + Math.random() * 20;
+    grabbed.el.style.left = grabbed.x + 'px';
+    grabbed.el.style.top = grabbed.y + 'px';
+  }
+  grabbed = null;
+}
+
+function moveToward(tx, ty, speed) {
+  const dx = tx - clawX;
+  const dy = ty - clawY;
+  const dist = Math.hypot(dx, dy);
+  if (dist < speed) {
+    clawX = tx;
+    clawY = ty;
+    return true;
+  }
+  clawX += (dx / dist) * speed;
+  clawY += (dy / dist) * speed;
+  return false;
+}
+
+function getBinCenter(type) {
+  const b = bins[type];
+  return { x: (b.left + b.right) / 2 - 15, y: getAreaBottom() + 10 };
+}
+
+function pickBestToy() {
+  const unsorted = toys.filter(function(t) { return !t.sorted; });
+  if (unsorted.length === 0) return null;
+  let best = null;
+  let bestCost = Infinity;
+  unsorted.forEach(function(t) {
+    const pickDist = Math.hypot(t.x - clawX, t.y - clawY);
+    const bc = getBinCenter(t.type);
+    const dropDist = Math.hypot(bc.x - t.x, bc.y - t.y);
+    const cost = pickDist + dropDist * 0.5;
+    if (cost < bestCost) {
+      bestCost = cost;
+      best = t;
+    }
+  });
+  return best;
+}
+
+function runAutoPilot() {
+  switch (autoState) {
+    case 'IDLE':
+      autoTimer++;
+      if (autoTimer < 20) return;
+      autoTimer = 0;
+      {
+        const target = pickBestToy();
+        if (!target) return;
+        autoTarget = target;
+      }
+      autoTarget.el.classList.add('scanned');
+      autoBinTarget = getBinCenter(autoTarget.type);
+      vLog('DETECT: ' + autoTarget.emoji + ' ' + autoTarget.name, 'log-line detect');
+      vLog('CLASS:  ' + autoTarget.type.toUpperCase(), 'log-line classify');
+      vLog('Direct path planned', 'log-line action');
+      autoState = 'DESCEND_TO_TOY';
+      break;
+
+    case 'DESCEND_TO_TOY':
+      if (moveToward(autoTarget.x, autoTarget.y - 28, AUTO_SPEED)) {
+        vLog('At target → Grab', 'log-line action');
+        autoState = 'GRAB';
+        autoTimer = 0;
+      }
+      break;
+
+    case 'GRAB':
+      autoTimer++;
+      if (autoTimer === 1) {
+        closeClaw();
+        const tipY = clawY + 38;
+        const cx = clawX + 15;
+        let nearest = null;
+        let nearDist = 60;
+        toys.forEach(function(t) {
+          if (t.sorted) return;
+          const d = Math.hypot((t.x + 14) - cx, (t.y + 14) - tipY);
+          if (d < nearDist) {
+            nearDist = d;
+            nearest = t;
+          }
+        });
+        if (nearest) {
+          grabbed = nearest;
+          grabbed.el.classList.add('grabbed');
+          grabbed.el.classList.remove('scanned');
+        }
+      }
+      if (autoTimer > 12) {
+        vLog('Grabbed ' + (grabbed ? grabbed.emoji : '?'), 'log-line action');
+        if (grabbed) {
+          autoBinTarget = getBinCenter(grabbed.type);
+          vLog('→ ' + grabbed.type.toUpperCase() + ' bin', 'log-line action');
+          autoState = 'LIFT_TO_CLEARANCE';
+        } else {
+          autoState = 'IDLE';
+        }
+      }
+      break;
+
+    case 'LIFT_TO_CLEARANCE':
+      if (moveToward(clawX, CLEARANCE_Y, AUTO_SPEED)) {
+        autoState = 'FLY_TO_BIN';
+      }
+      break;
+
+    case 'FLY_TO_BIN':
+      if (moveToward(autoBinTarget.x, autoBinTarget.y, AUTO_SPEED)) {
+        autoState = 'DROP';
+        autoTimer = 0;
+      }
+      break;
+
+    case 'DROP':
+      autoTimer++;
+      if (autoTimer === 1) {
+        openClaw();
+        if (grabbed) {
+          const savedName = grabbed.emoji + ' ' + grabbed.name;
+          dropToy();
+          vLog('Sorted ' + savedName + ' ✓', 'log-line action');
+        }
+      }
+      if (autoTimer > 10) {
+        const rem = toys.filter(function(t) { return !t.sorted; }).length;
+        if (rem > 0) vLog(rem + ' left → scanning', 'log-line detect');
+        else vLog('All clear! ✓', 'log-line action');
+        autoState = 'IDLE';
+        autoTimer = 0;
+      }
+      break;
+  }
+}
+
+function winGame() {
+  const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+  document.getElementById('win-time').textContent = 'Time: ' + elapsed + 's';
+  document.getElementById('win-msg').style.display = 'block';
+  if (mode === 'auto') vLog('DONE in ' + elapsed + 's', 'log-line action');
+}
+
+function resetGame() {
+  document.getElementById('win-msg').style.display = 'none';
+  clawX = HOME_X;
+  clawY = HOME_Y;
+  openClaw();
+  grabbed = null;
+  startTime = Date.now();
+  autoState = 'IDLE';
+  autoTarget = null;
+  autoTimer = 0;
+  if (mode === 'auto') {
+    visionLog.innerHTML = '';
+    vLog('System reset', 'log-line');
+    vLog('Scanning floor...', 'log-line detect');
+  }
+  spawnToys();
+}
+
+function gameLoop() {
+  if (mode === 'manual') {
+    if (keys.ArrowLeft || keys.a) clawX -= MANUAL_SPEED;
+    if (keys.ArrowRight || keys.d) clawX += MANUAL_SPEED;
+    if (keys.ArrowUp || keys.w) clawY -= MANUAL_SPEED;
+    if (keys.ArrowDown || keys.s) clawY += MANUAL_SPEED;
+  } else {
+    runAutoPilot();
+  }
+
+  clawX = Math.max(AREA_LEFT, Math.min(getAreaRight() - 30, clawX));
+  clawY = Math.max(CLAW_MIN_Y, Math.min(getAreaBottom() + 20, clawY));
+
+  clawEl.style.left = clawX + 'px';
+  clawEl.style.top = clawY + 'px';
+  carriageEl.style.left = clawX + 'px';
+
+  if (grabbed) {
+    grabbed.x = clawX + 2;
+    grabbed.y = clawY + 36;
+    grabbed.el.style.left = grabbed.x + 'px';
+    grabbed.el.style.top = grabbed.y + 'px';
+  }
+
+  drawCables();
+  requestAnimationFrame(gameLoop);
+}
+
+function drawCables() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const cx = clawX + 15;
+  const cy = clawY + 5;
+
+  const aL = { x: cx - 10, y: cy };
+  const aR = { x: cx + 10, y: cy };
+  const aC = { x: cx, y: cy };
+
+  const pL = { x: 46, y: 33 };
+  const pR = { x: canvas.width - 46, y: 33 };
+  const pC = { x: (pL.x + pR.x) / 2, y: 33 };
+
+  ctx.beginPath();
+  ctx.strokeStyle = '#ff6b6b';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 4]);
+  ctx.moveTo(pL.x, pL.y);
+  ctx.lineTo(aL.x, pL.y);
+  ctx.lineTo(aL.x, aL.y);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.strokeStyle = '#54a0ff';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 4]);
+  ctx.moveTo(pR.x, pR.y);
+  ctx.lineTo(aR.x, pR.y);
+  ctx.lineTo(aR.x, aR.y);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.strokeStyle = '#ffd700';
+  ctx.lineWidth = 2.5;
+  ctx.setLineDash([3, 5]);
+  ctx.moveTo(pC.x, pC.y);
+  ctx.lineTo(aC.x, aC.y);
+  ctx.stroke();
+
+  ctx.setLineDash([]);
+
+  const colors = ['#ff6b6b', '#54a0ff', '#ffd700'];
+  [pL, pR, pC].forEach(function(p, i) {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 8, 0, Math.PI * 2);
+    ctx.fillStyle = '#333';
+    ctx.fill();
+    ctx.strokeStyle = colors[i];
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
+    ctx.fillStyle = colors[i];
+    ctx.fill();
+  });
+
+  [[aL, '#ff6b6b'], [aR, '#54a0ff'], [aC, '#ffd700']].forEach(function(pair) {
+    const a = pair[0];
+    const c = pair[1];
+    ctx.beginPath();
+    ctx.arc(a.x, a.y, 3, 0, Math.PI * 2);
+    ctx.fillStyle = c;
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  });
+
+  ctx.font = 'bold 10px Segoe UI';
+  ctx.fillStyle = '#ff6b6b';
+  ctx.fillText('Cable 1: L/R', pL.x + 12, pL.y - 6);
+  ctx.fillStyle = '#54a0ff';
+  ctx.fillText('Cable 2: U/D', pR.x - 74, pR.y - 6);
+  ctx.fillStyle = '#ffd700';
+  ctx.fillText('Cable 3: Grab', pC.x - 24, pC.y - 12);
+
+  if (mode === 'auto' && autoTarget && !autoTarget.sorted) {
+    const tx = autoTarget.x + 14;
+    const ty = autoTarget.y + 14;
+
+    ctx.setLineDash([2, 4]);
+    ctx.strokeStyle = 'rgba(0,255,0,0.4)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy + 15);
+    ctx.lineTo(tx, ty);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.strokeStyle = 'rgba(0,255,0,0.6)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(tx, ty, 22, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(tx - 28, ty);
+    ctx.lineTo(tx + 28, ty);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(tx, ty - 28);
+    ctx.lineTo(tx, ty + 28);
+    ctx.stroke();
+
+    ctx.font = 'bold 9px Courier New';
+    ctx.fillStyle = '#0f0';
+    ctx.fillText(autoTarget.type.toUpperCase(), tx + 26, ty - 6);
+    ctx.fillText(Math.round(85 + Math.random() * 14) + '% conf', tx + 26, ty + 6);
+  }
+
+  if (mode === 'auto' && autoState === 'IDLE') {
+    const sweepX = AREA_LEFT + ((Date.now() / 10) % (getAreaRight() - AREA_LEFT));
+    ctx.strokeStyle = 'rgba(0,255,0,0.15)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(sweepX, 40);
+    ctx.lineTo(sweepX, getAreaBottom() + 40);
+    ctx.stroke();
+  }
+}
+
+gameLoop();
+</script>
+</body>
+</html>

@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClawSort — Business Model</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: #0d1117; color: #e6edf3;
+  line-height: 1.6;
+}
+a { color: #58a6ff; text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* Hero */
+.hero {
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+  text-align: center; padding: 60px 20px 50px;
+  border-bottom: 3px solid #ffd700;
+}
+.hero h1 { font-size: 42px; color: #ffd700; margin-bottom: 8px; }
+.hero .tagline { font-size: 18px; color: #aaa; max-width: 600px; margin: 0 auto 20px; }
+.hero .founders {
+  display: inline-block; background: rgba(255,215,0,0.1);
+  border: 1px solid #ffd700; border-radius: 20px;
+  padding: 6px 20px; font-size: 13px; color: #ffd700;
+}
+
+/* Nav */
+.nav {
+  background: #161b22; border-bottom: 1px solid #30363d;
+  padding: 12px 20px; display: flex; gap: 20px;
+  justify-content: center; flex-wrap: wrap; position: sticky; top: 0; z-index: 10;
+}
+.nav a {
+  color: #8b949e; font-size: 13px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 1px;
+  padding: 4px 10px; border-radius: 4px;
+}
+.nav a:hover { color: #ffd700; background: rgba(255,215,0,0.1); text-decoration: none; }
+
+/* Sections */
+.section {
+  max-width: 960px; margin: 0 auto; padding: 50px 24px;
+}
+.section h2 {
+  font-size: 28px; color: #ffd700; margin-bottom: 6px;
+  border-bottom: 2px solid #30363d; padding-bottom: 8px;
+}
+.section h3 { font-size: 18px; color: #58a6ff; margin: 20px 0 8px; }
+.section p { color: #c9d1d9; margin: 8px 0; }
+.section ul { margin: 8px 0 8px 24px; }
+.section li { color: #c9d1d9; margin: 4px 0; }
+.section li strong { color: #ffd700; }
+
+/* Cards grid */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 20px 0; }
+.card {
+  background: #161b22; border: 1px solid #30363d; border-radius: 10px;
+  padding: 20px; transition: border-color 0.2s;
+}
+.card:hover { border-color: #ffd700; }
+.card h4 { color: #ffd700; font-size: 16px; margin-bottom: 8px; }
+.card p { font-size: 13px; color: #8b949e; }
+.card .price { font-size: 24px; color: #58a6ff; font-weight: bold; margin: 8px 0; }
+.card ul { margin: 8px 0 0 16px; font-size: 13px; }
+.card li { color: #c9d1d9; margin: 3px 0; }
+
+/* Table */
+table { width: 100%; border-collapse: collapse; margin: 16px 0; }
+th { background: #161b22; color: #ffd700; text-align: left; padding: 10px 14px; font-size: 13px; border-bottom: 2px solid #30363d; }
+td { padding: 10px 14px; border-bottom: 1px solid #21262d; font-size: 13px; color: #c9d1d9; }
+tr:hover td { background: rgba(255,215,0,0.03); }
+
+/* Timeline */
+.timeline { position: relative; margin: 20px 0 20px 20px; border-left: 3px solid #30363d; padding-left: 24px; }
+.timeline-item { margin-bottom: 24px; position: relative; }
+.timeline-item::before {
+  content: ''; position: absolute; left: -30px; top: 6px;
+  width: 12px; height: 12px; border-radius: 50%;
+  background: #ffd700; border: 2px solid #0d1117;
+}
+.timeline-item h4 { color: #58a6ff; font-size: 14px; margin-bottom: 4px; }
+.timeline-item p { font-size: 13px; color: #8b949e; }
+
+/* Highlight box */
+.highlight {
+  background: rgba(255,215,0,0.06); border: 1px solid rgba(255,215,0,0.2);
+  border-radius: 8px; padding: 16px 20px; margin: 16px 0;
+}
+.highlight h4 { color: #ffd700; margin-bottom: 6px; }
+.highlight p { font-size: 13px; }
+
+/* Footer */
+.footer {
+  text-align: center; padding: 30px; border-top: 1px solid #30363d;
+  color: #484f58; font-size: 12px;
+}
+
+/* Metric boxes */
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 20px 0; }
+.metric {
+  background: #161b22; border: 1px solid #30363d; border-radius: 8px;
+  padding: 16px; text-align: center;
+}
+.metric .val { font-size: 26px; font-weight: bold; color: #ffd700; }
+.metric .lbl { font-size: 11px; color: #8b949e; margin-top: 4px; }
+
+/* Canvas model diagram */
+.bmc-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1fr 1fr;
+  grid-template-rows: auto auto;
+  gap: 8px; margin: 20px 0;
+}
+.bmc-cell {
+  background: #161b22; border: 1px solid #30363d; border-radius: 8px;
+  padding: 12px; font-size: 12px;
+}
+.bmc-cell h5 { color: #ffd700; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+.bmc-cell li { color: #8b949e; margin: 3px 0 3px 12px; font-size: 11px; }
+.bmc-cell.span2 { grid-column: span 2; }
+.bmc-cell.span5 { grid-column: span 5; }
+</style>
+</head>
+<body>
+
+<!-- ═══ HERO ═══ -->
+<div class="hero">
+  <h1>🏗️ ClawSort</h1>
+  <p class="tagline">The 3-cable, 1-claw machine-vision toy cleanup system that turns messy rooms into sorted fun.</p>
+  <div class="founders">👨‍👦 Founded by Dad + 6-Year-Old Son</div>
+</div>
+
+<!-- ═══ NAV ═══ -->
+<div class="nav">
+  <a href="#problem">Problem</a>
+  <a href="#solution">Solution</a>
+  <a href="#canvas">Canvas</a>
+  <a href="#products">Products</a>
+  <a href="#revenue">Revenue</a>
+  <a href="#costs">Costs</a>
+  <a href="#market">Market</a>
+  <a href="#roadmap">Roadmap</a>
+  <a href="#financials">Financials</a>
+</div>
+
+<!-- ═══ PROBLEM ═══ -->
+<div class="section" id="problem">
+  <h2>The Problem</h2>
+  <div class="cards">
+    <div class="card">
+      <h4>😩 Cleanup is a battle</h4>
+      <p>73% of parents say toy cleanup is one of their top 3 daily stress points. Kids resist, parents nag, nobody wins.</p>
+    </div>
+    <div class="card">
+      <h4>🗑️ Toys everywhere</h4>
+      <p>Average household has 200+ toys. Without a system, floors stay covered. Parents step on LEGOs. Chaos.</p>
+    </div>
+    <div class="card">
+      <h4>💤 No fun in cleaning</h4>
+      <p>Existing solutions (bins, labels, charts) treat cleanup as a chore. Kids ages 4-8 need it to feel like play.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SOLUTION ═══ -->
+<div class="section" id="solution">
+  <h2>The Solution</h2>
+  <h3>ClawSort: 1 Claw · 3 Cables · Machine Vision</h3>
+  <p>A ceiling/frame-mounted claw system using 3 pulley cables that automatically identifies toys via camera + AI, grabs them, and drops them into the correct bin.</p>
+
+  <div class="highlight">
+    <h4>How It Works</h4>
+    <p><strong>Cable 1 (Red)</strong> — Controls left/right movement via left pulley</p>
+    <p><strong>Cable 2 (Blue)</strong> — Controls up/down movement via right pulley</p>
+    <p><strong>Cable 3 (Gold)</strong> — Controls the grab/release mechanism via center pulley</p>
+    <p style="margin-top:8px;"><strong>Camera Module</strong> — Mounted on claw, identifies toy type (stuffed animal, block, car, etc.) and routes to the correct bin automatically.</p>
+  </div>
+
+  <h3>Two Modes</h3>
+  <div class="cards">
+    <div class="card">
+      <h4>🎮 Manual Mode</h4>
+      <p>Kid controls the claw with buttons or app. Cleanup becomes an arcade crane game. Fun + engagement.</p>
+    </div>
+    <div class="card">
+      <h4>🤖 Auto Mode</h4>
+      <p>Machine vision + AI scans the room, identifies toys, classifies them, and sorts them into labeled bins. Hands-free cleanup.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ BUSINESS MODEL CANVAS ═══ -->
+<div class="section" id="canvas">
+  <h2>Business Model Canvas</h2>
+  <div class="bmc-grid">
+    <div class="bmc-cell">
+      <h5>Key Partners</h5>
+      <ul>
+        <li>Motor/pulley manufacturers</li>
+        <li>Camera module suppliers</li>
+        <li>Toy retailers</li>
+        <li>Daycare chains</li>
+        <li>STEM education orgs</li>
+      </ul>
+    </div>
+    <div class="bmc-cell">
+      <h5>Key Activities</h5>
+      <ul>
+        <li>Hardware design (claw + pulleys)</li>
+        <li>Vision AI model training</li>
+        <li>Manufacturing</li>
+        <li>Safety certification</li>
+        <li>Content marketing</li>
+      </ul>
+    </div>
+    <div class="bmc-cell">
+      <h5>Value Propositions</h5>
+      <ul>
+        <li>Cleanup becomes a game</li>
+        <li>Auto-sort saves parent time</li>
+        <li>STEM learning for kids</li>
+        <li>Teaches organization</li>
+        <li>Reduces family stress</li>
+      </ul>
+    </div>
+    <div class="bmc-cell">
+      <h5>Customer Relations</h5>
+      <ul>
+        <li>Community (parent forums)</li>
+        <li>Video tutorials</li>
+        <li>App-based support</li>
+        <li>Kid-friendly unboxing</li>
+        <li>Social media challenges</li>
+      </ul>
+    </div>
+    <div class="bmc-cell">
+      <h5>Customer Segments</h5>
+      <ul>
+        <li>Parents of kids ages 3-10</li>
+        <li>Daycare operators</li>
+        <li>Homeschool families</li>
+        <li>STEM gift buyers</li>
+        <li>Montessori schools</li>
+      </ul>
+    </div>
+    <div class="bmc-cell span2">
+      <h5>Key Resources</h5>
+      <ul>
+        <li>Toy classification AI model</li>
+        <li>Patent on 3-cable claw mechanism</li>
+        <li>Hardware prototype</li>
+        <li>Brand story (dad + son team)</li>
+      </ul>
+    </div>
+    <div class="bmc-cell span2">
+      <h5>Channels</h5>
+      <ul>
+        <li>Direct website sales</li>
+        <li>Amazon / toy retailers</li>
+        <li>TikTok / Instagram / YouTube</li>
+        <li>Trade shows (Toy Fair, CES)</li>
+        <li>School supply catalogs</li>
+      </ul>
+    </div>
+    <div class="bmc-cell span5" style="display:grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+      <div>
+        <h5>Cost Structure</h5>
+        <ul>
+          <li>Hardware COGS (motors, camera, frame)</li>
+          <li>AI model development + training data</li>
+          <li>Safety testing & certification</li>
+          <li>Manufacturing + fulfillment</li>
+          <li>Marketing + content creation</li>
+        </ul>
+      </div>
+      <div>
+        <h5>Revenue Streams</h5>
+        <ul>
+          <li>Hardware kit sales (one-time)</li>
+          <li>Premium AI subscription (monthly)</li>
+          <li>Expansion bin packs</li>
+          <li>Institutional/bulk licenses</li>
+          <li>Digital build plans</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ PRODUCTS ═══ -->
+<div class="section" id="products">
+  <h2>Product Line</h2>
+  <div class="cards">
+    <div class="card">
+      <h4>🔧 Starter Kit (Manual)</h4>
+      <div class="price">$79</div>
+      <ul>
+        <li>Tabletop frame (24" × 24")</li>
+        <li>1 soft-grip claw</li>
+        <li>3 cable pulleys + hand cranks</li>
+        <li>4 labeled sorting bins</li>
+        <li>Sticker pack + rules card</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>⚡ Pro Kit (Motorized)</h4>
+      <div class="price">$199</div>
+      <ul>
+        <li>Everything in Starter Kit</li>
+        <li>3 small DC motors</li>
+        <li>Bluetooth controller</li>
+        <li>Phone app (iOS/Android)</li>
+        <li>Rechargeable battery pack</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>🤖 Vision Kit (AI Auto)</h4>
+      <div class="price">$349</div>
+      <ul>
+        <li>Everything in Pro Kit</li>
+        <li>Camera module on claw</li>
+        <li>On-device AI (no cloud)</li>
+        <li>Auto-scan + auto-sort mode</li>
+        <li>Custom bin training</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>🏫 Classroom Edition</h4>
+      <div class="price">$599</div>
+      <ul>
+        <li>Larger frame (48" × 48")</li>
+        <li>Heavy-duty claw</li>
+        <li>6 sorting bins</li>
+        <li>Teacher curriculum guide</li>
+        <li>1-year AI subscription</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Recurring Revenue Add-ons</h3>
+  <table>
+    <tr><th>Add-on</th><th>Price</th><th>Description</th></tr>
+    <tr><td>AI Vision Subscription</td><td>$4.99/mo</td><td>OTA model updates, new toy categories, accuracy improvements</td></tr>
+    <tr><td>Expansion Bin Pack</td><td>$24.99</td><td>2 extra bins + custom label stickers</td></tr>
+    <tr><td>Theme Packs</td><td>$14.99</td><td>Dinosaur / Space / Construction themed claw skins + bins</td></tr>
+    <tr><td>DIY Build Plans (Digital)</td><td>$9.99</td><td>PDF + video guide for building from scratch</td></tr>
+  </table>
+</div>
+
+<!-- ═══ REVENUE MODEL ═══ -->
+<div class="section" id="revenue">
+  <h2>Revenue Model</h2>
+  <div class="metrics">
+    <div class="metric"><div class="val">$79–$599</div><div class="lbl">Hardware AOV</div></div>
+    <div class="metric"><div class="val">$4.99/mo</div><div class="lbl">AI Subscription</div></div>
+    <div class="metric"><div class="val">65%</div><div class="lbl">Gross Margin (HW)</div></div>
+    <div class="metric"><div class="val">90%</div><div class="lbl">Gross Margin (SW)</div></div>
+  </div>
+
+  <h3>Revenue Mix (Year 2 Target)</h3>
+  <table>
+    <tr><th>Source</th><th>% of Revenue</th><th>Notes</th></tr>
+    <tr><td>Starter Kit sales</td><td>30%</td><td>High volume, entry point</td></tr>
+    <tr><td>Pro Kit sales</td><td>25%</td><td>Mid-tier, best margin</td></tr>
+    <tr><td>Vision Kit sales</td><td>20%</td><td>Premium, highest AOV</td></tr>
+    <tr><td>AI Subscriptions</td><td>15%</td><td>Recurring, scales with installs</td></tr>
+    <tr><td>Classroom/Institutional</td><td>5%</td><td>Bulk orders, longer sales cycle</td></tr>
+    <tr><td>Add-ons + Digital</td><td>5%</td><td>High margin accessories</td></tr>
+  </table>
+</div>
+
+<!-- ═══ COST STRUCTURE ═══ -->
+<div class="section" id="costs">
+  <h2>Cost Structure</h2>
+  <h3>Unit Economics — Vision Kit ($349)</h3>
+  <table>
+    <tr><th>Component</th><th>Cost</th></tr>
+    <tr><td>Frame + rails + pulleys</td><td>$28</td></tr>
+    <tr><td>Claw mechanism</td><td>$12</td></tr>
+    <tr><td>3× DC motors + drivers</td><td>$18</td></tr>
+    <tr><td>Camera module</td><td>$15</td></tr>
+    <tr><td>AI compute board (edge)</td><td>$22</td></tr>
+    <tr><td>Battery + electronics</td><td>$14</td></tr>
+    <tr><td>Bins (4×) + packaging</td><td>$11</td></tr>
+    <tr><td><strong>Total COGS</strong></td><td><strong>$120</strong></td></tr>
+    <tr><td><strong>Gross Profit</strong></td><td><strong>$229 (65.6%)</strong></td></tr>
+  </table>
+
+  <h3>Operating Expenses (Year 1)</h3>
+  <table>
+    <tr><th>Category</th><th>Annual</th></tr>
+    <tr><td>AI/ML development</td><td>$40,000</td></tr>
+    <tr><td>Hardware engineering</td><td>$30,000</td></tr>
+    <tr><td>Safety testing + certifications</td><td>$15,000</td></tr>
+    <tr><td>First manufacturing run (500 units)</td><td>$60,000</td></tr>
+    <tr><td>Marketing + content</td><td>$20,000</td></tr>
+    <tr><td>Operations + fulfillment</td><td>$10,000</td></tr>
+    <tr><td><strong>Total Year 1</strong></td><td><strong>$175,000</strong></td></tr>
+  </table>
+</div>
+
+<!-- ═══ MARKET ═══ -->
+<div class="section" id="market">
+  <h2>Market Opportunity</h2>
+  <div class="metrics">
+    <div class="metric"><div class="val">$33B</div><div class="lbl">US Toy Market</div></div>
+    <div class="metric"><div class="val">$4.2B</div><div class="lbl">STEM Toys Segment</div></div>
+    <div class="metric"><div class="val">40M</div><div class="lbl">US Kids Ages 3-10</div></div>
+    <div class="metric"><div class="val">12%</div><div class="lbl">STEM Toy Growth/yr</div></div>
+  </div>
+
+  <h3>Target Addressable Market</h3>
+  <div class="highlight">
+    <h4>SAM: $120M</h4>
+    <p>Parents willing to spend $100+ on a STEM/organization toy, domestically. We need just 0.1% market share (4,000 units) to hit $1M revenue.</p>
+  </div>
+
+  <h3>Competitive Advantages</h3>
+  <ul>
+    <li><strong>First mover</strong> — No one sells a home toy-sorting claw system</li>
+    <li><strong>Patentable</strong> — 3-cable single-claw pulley mechanism is novel</li>
+    <li><strong>Story</strong> — Built by a dad and his 6-year-old son (irresistible marketing)</li>
+    <li><strong>AI moat</strong> — Toy classification model improves with each customer's data</li>
+    <li><strong>Gamification</strong> — Cleanup as play, not a chore</li>
+  </ul>
+</div>
+
+<!-- ═══ ROADMAP ═══ -->
+<div class="section" id="roadmap">
+  <h2>Roadmap</h2>
+  <div class="timeline">
+    <div class="timeline-item">
+      <h4>Q1 2026 — Prototype</h4>
+      <p>Build tabletop manual prototype. Test with 10 families. Film demo videos. File provisional patent.</p>
+    </div>
+    <div class="timeline-item">
+      <h4>Q2 2026 — Kickstarter</h4>
+      <p>Launch crowdfunding campaign. Goal: $50K. Offer Starter Kit at $59 early-bird. Build waitlist.</p>
+    </div>
+    <div class="timeline-item">
+      <h4>Q3 2026 — Motorized Version</h4>
+      <p>Ship Starter Kits. Begin Pro Kit development. Partner with motor supplier. Start AI model training.</p>
+    </div>
+    <div class="timeline-item">
+      <h4>Q4 2026 — Vision AI Beta</h4>
+      <p>Beta test AI camera module with 50 families. Train toy classifier on 10K+ images. Iterate grab accuracy.</p>
+    </div>
+    <div class="timeline-item">
+      <h4>Q1 2027 — Vision Kit Launch</h4>
+      <p>Ship Vision Kit. Launch AI subscription. Start Amazon sales. Target: 500 units in first quarter.</p>
+    </div>
+    <div class="timeline-item">
+      <h4>Q2 2027 — Classroom</h4>
+      <p>Launch Classroom Edition. Partner with 3 daycare chains. Start B2B sales. Conference demos.</p>
+    </div>
+    <div class="timeline-item">
+      <h4>2028 — Scale</h4>
+      <p>Retail partnerships (Target, Walmart toy aisle). International expansion. Full-room ceiling mount version.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ FINANCIALS ═══ -->
+<div class="section" id="financials">
+  <h2>Financial Projections</h2>
+  <table>
+    <tr><th></th><th>Year 1</th><th>Year 2</th><th>Year 3</th></tr>
+    <tr><td>Units Sold</td><td>500</td><td>3,000</td><td>12,000</td></tr>
+    <tr><td>Revenue</td><td>$85K</td><td>$540K</td><td>$2.4M</td></tr>
+    <tr><td>COGS</td><td>$60K</td><td>$190K</td><td>$780K</td></tr>
+    <tr><td>Gross Profit</td><td>$25K</td><td>$350K</td><td>$1.62M</td></tr>
+    <tr><td>Operating Expenses</td><td>$175K</td><td>$250K</td><td>$600K</td></tr>
+    <tr><td><strong>Net Income</strong></td><td><strong>-$150K</strong></td><td><strong>$100K</strong></td><td><strong>$1.02M</strong></td></tr>
+    <tr><td>AI Subscriptions (ARR)</td><td>$3K</td><td>$72K</td><td>$360K</td></tr>
+  </table>
+
+  <div class="highlight">
+    <h4>Key Metrics</h4>
+    <p><strong>Break-even:</strong> ~Month 18 (mid Year 2)</p>
+    <p><strong>CAC:</strong> $25 (social media driven, viral dad+son story)</p>
+    <p><strong>LTV:</strong> $289 (hardware + 2 years subscription + 1 add-on)</p>
+    <p><strong>LTV:CAC Ratio:</strong> 11.6x</p>
+  </div>
+
+  <h3>Funding Ask</h3>
+  <div class="cards">
+    <div class="card">
+      <h4>Seed Round</h4>
+      <div class="price">$200K</div>
+      <ul>
+        <li>$60K — First mfg run (500 units)</li>
+        <li>$40K — AI development</li>
+        <li>$30K — Hardware engineering</li>
+        <li>$20K — Marketing + launch</li>
+        <li>$15K — Safety certs</li>
+        <li>$35K — Runway + ops</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Use of Funds ROI</h4>
+      <div class="price">10x in 3 years</div>
+      <ul>
+        <li>$200K → $2.4M revenue by Y3</li>
+        <li>Recurring AI sub revenue growing</li>
+        <li>Patent protection on mechanism</li>
+        <li>Proven unit economics at scale</li>
+        <li>Clear path to retail distribution</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TEAM ═══ -->
+<div class="section">
+  <h2>The Team</h2>
+  <div class="cards">
+    <div class="card">
+      <h4>👨 Dad — CEO / Engineer</h4>
+      <p>Product design, engineering, business operations. Built the first prototype. Handles manufacturing and sales.</p>
+    </div>
+    <div class="card">
+      <h4>👦 Son (6yo) — Chief Fun Officer</h4>
+      <p>User testing, fun validation, naming, color choices. Stars in all demo videos. The heart of the brand.</p>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  ClawSort™ — Business Model v1.0 — March 2026<br>
+  <a href="claw-simulator.html">→ View Interactive POC Simulator</a>
+</div>
+
+</body>
+</html>
